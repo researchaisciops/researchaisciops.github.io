@@ -1,5 +1,65 @@
 <!DOCTYPE html>
-<html>
-<head><title>test</title></head>
-<body><h1>hello world</h1></body>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turnstile test page</title>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <style>
+    body { font-family: sans-serif; max-width: 500px; margin: 60px auto; padding: 0 20px; }
+    #result { margin-top: 20px; padding: 15px; border-radius: 6px; font-weight: bold; white-space: pre-wrap; display: none; }
+    .pass { background: #d4edda; color: #155724; display: block !important; }
+    .fail { background: #f8d7da; color: #721c24; display: block !important; }
+    .pending { background: #fff3cd; color: #856404; display: block !important; }
+    button { padding: 10px 20px; font-size: 16px; margin-top: 15px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Turnstile test page</h1>
+  <p>Complete the challenge below, then click Submit.</p>
+
+  <form id="test-form">
+    <!-- PASTE YOUR SITE KEY into data-sitekey below -->
+    <div class="cf-turnstile" data-sitekey="0x4AAAAAAGz0lqg01L23Ubkt"></div>
+    <br>
+    <button type="submit">Submit</button>
+  </form>
+
+  <div id="result"></div>
+
+  <script>
+    // PASTE YOUR WORKER URL here once it's deployed (Step 6)
+    const WORKER_URL = "https://turnstile-verify.sirbobgnarly.workers.dev";
+
+    document.getElementById("test-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const resultDiv = document.getElementById("result");
+      const token = document.querySelector('[name="cf-turnstile-response"]')?.value;
+
+      if (!token) {
+        resultDiv.className = "fail";
+        resultDiv.textContent = "No token found — complete the checkbox first.";
+        return;
+      }
+
+      resultDiv.className = "pending";
+      resultDiv.textContent = "Checking with Cloudflare...";
+
+      try {
+        const res = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: token })
+        });
+        const data = await res.json();
+
+        resultDiv.className = data.success ? "pass" : "fail";
+        resultDiv.textContent = (data.success ? "PASSED\n" : "FAILED\n") + JSON.stringify(data, null, 2);
+      } catch (err) {
+        resultDiv.className = "fail";
+        resultDiv.textContent = "Error reaching the verify endpoint: " + err;
+      }
+    });
+  </script>
+</body>
 </html>
